@@ -1,138 +1,12 @@
-// =========================================================
-// CSV GERADO PELO GOOGLE SHEETS
-// =========================================================
-const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRBKGxaOzaYNX-C58a9wAXdbc_2xrB4jfIZkE_EHpeJd_9F4AQzpsEFTaX0BdEav9j3ROEjKDG-BTNi/pub?gid=529813744&single=true&output=csv"; 
-
-let fullConfig = [];
 let activeDestiny = null;
 let state = {};
 let visibleItensCount = 0;
 
-// Ícones padrão. Se você criar um destino novo, o app usará o "defaultIcon".
-const iconMapping = {
-    'impressao': `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-8 mb-2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" /></svg>`,
-    'plotagem': `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-8 mb-2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5.25A2.25 2.25 0 0 1 5.25 3h13.5A2.25 2.25 0 0 1 21 5.25v9a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 14.25v-9ZM6 21V16.5m12 4.5V16.5m-10.5-9h9m-9 3h6" /></svg>`,
-    'expediente': `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-8 mb-2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Zm6-10.125a1.875 1.875 0 1 1-3.75 0 1.875 1.875 0 0 1 3.75 0Zm1.294 6.336a6.721 6.721 0 0 1-3.17.789 6.721 6.721 0 0 1-3.168-.789 3.376 3.376 0 0 1 6.338 0Z" /></svg>`
-};
-const defaultIcon = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-8 mb-2"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" /></svg>`;
-
-// =========================================================
-// INICIALIZAÇÃO E LEITURA DA PLANILHA
-// =========================================================
-window.onload = async () => {
-    if (CSV_URL === "COLE_SEU_LINK_AQUI") {
-        document.getElementById('destiny-selector').innerHTML = '<div class="p-4 text-center text-red-400">Por favor, configure o link da sua planilha no script.js.</div>';
-        return;
-    }
-
-    try {
-        const response = await fetch(CSV_URL);
-        const csvText = await response.text();
-
-        Papa.parse(csvText, {
-            header: false,
-            complete: function(results) {
-                processDataFromGoogleSheets(results.data);
-            }
-        });
-    } catch (err) {
-        document.getElementById('destiny-selector').innerHTML = '<div class="p-4 text-center text-red-400">Erro ao carregar dados da planilha.</div>';
-    }
-};
-
-function processDataFromGoogleSheets(rows) {
-    if (!rows || rows.length === 0) return;
-
-    // Transposição da Matriz (Inverte colunas para linhas com base na sua estrutura do Excel)
-    const transposed = rows[0].map((_, colIndex) => rows.map(row => row[colIndex]));
-    const keys = transposed[0].map(k => k ? k.trim() : ''); 
-    const itemsRaw = [];
-
-    // Ignora a primeira linha transposta (que agora são os cabeçalhos)
-    for (let i = 1; i < transposed.length; i++) {
-        const rowData = transposed[i];
-        if (!rowData || !rowData[0]) continue;
-        
-        let obj = {};
-        keys.forEach((key, index) => {
-            if (key) obj[key] = rowData[index] ? rowData[index] : "—";
-        });
-        itemsRaw.push(obj);
-    }
-
-    const categoryMap = new Map();
-    const allDestinies = new Set();
-
-    itemsRaw.forEach(item => {
-        // Conversões necessárias
-        item.critical = (item.critical === 'X' || item.critical === 'x');
-        
-        if (!item.details || item.details === '—' || item.details === '') {
-            item.details = [];
-        } else {
-            // Separa quebras de linha que vêm da mesma célula
-            item.details = item.details.split(/\r?\n/).map(d => d.trim()).filter(d => d);
-        }
-
-        if (item.action !== '—' && item.action.includes(',')) {
-            item.action = item.action.split(',').map(a => a.trim());
-        } else {
-            item.action = item.action.trim();
-        }
-
-        if (item.destiny && item.destiny !== '—') {
-            item.destiny = item.destiny.split(',').map(d => d.trim());
-            item.destiny.forEach(d => allDestinies.add(d));
-        } else {
-            item.destiny = [];
-        }
-
-        // Agrupando por categorias
-        const catName = item.categoria || 'Sem Categoria';
-        if (!categoryMap.has(catName)) {
-            categoryMap.set(catName, { categoria: catName, itens: [] });
-        }
-        categoryMap.get(catName).itens.push(item);
-    });
-
-    fullConfig = Array.from(categoryMap.values());
-    renderDestinyButtons(Array.from(allDestinies));
-}
-
-function renderDestinyButtons(destinies) {
-    const container = document.getElementById('destiny-selector');
-    container.innerHTML = ''; 
-
-    destinies.forEach(dest => {
-        const icon = iconMapping[dest] || defaultIcon;
-        const displayName = {
-            'impressao': 'Impressão',
-            'plotagem': 'Plotagem',
-            'expediente': 'MATERIAL DE<br>EXPEDIENTE'
-        }[dest] || dest.toUpperCase();
-
-        const btn = document.createElement('div');
-        btn.onclick = () => setDestiny(dest);
-        btn.id = `opt-${dest}`;
-        btn.className = 'destiny-option flex flex-col items-center';
-        btn.innerHTML = `${icon}\n${displayName}`;
-        container.appendChild(btn);
-    });
-}
-
-// =========================================================
-// LÓGICA DA INTERFACE E RENDERIZAÇÃO (Mantido do Original)
-// =========================================================
-
 function setDestiny(dest) {
     activeDestiny = dest;
-    
-    // Atualiza botão ativo dinamicamente
-    const allButtons = document.querySelectorAll('.destiny-option');
-    allButtons.forEach(btn => {
-        btn.classList.toggle('active', btn.id === `opt-${dest}`);
-    });
-
+    document.getElementById('opt-impressao').classList.toggle('active', dest === 'impressao');
+    document.getElementById('opt-plotagem').classList.toggle('active', dest === 'plotagem');
+    document.getElementById('opt-expediente').classList.toggle('active', dest === 'expediente');
     document.getElementById('content-wrapper').classList.remove('hidden');
     renderChecklist();
     checkCompletion();
@@ -164,7 +38,7 @@ function checkCompletion() {
     fullConfig.forEach(cat => {
         cat.itens.forEach(item => {
             const isVisible = Array.isArray(item.destiny) ? item.destiny.includes(activeDestiny) : (item.destiny === 'todos' || item.destiny === activeDestiny);
-            if (isVisible && state[item.id] !== null && state[item.id] !== undefined) {
+            if (isVisible && state[item.id] !== null) {
                 preenchidosVisiveis++;
             }
         });
@@ -211,10 +85,17 @@ async function copiarTexto() {
     }
     
     window.getSelection().removeAllRanges();
+
     const toast = document.getElementById('toast');
     toast.style.opacity = "1";
     setTimeout(() => toast.style.opacity = "0", 2500);
 }
+
+/*
+========================================================================
+                            RENDER / UI
+========================================================================
+*/
 
 function renderDetails(details = []) {
     if (!details || details.length === 0) return '';
@@ -275,7 +156,7 @@ function gerarRelatorio() {
         cat.itens.forEach(item => {
             const isVisible = Array.isArray(item.destiny) ? item.destiny.includes(activeDestiny) : (item.destiny === 'todos' || item.destiny === activeDestiny);
             if (isVisible && state[item.id] === 'error') {
-                const cleanProblem = (item.problem || '').replace(/<[^>]*>/g, '');
+                const cleanProblem = item.problem.replace(/<[^>]*>/g, '');
 
                 if (item.action === "mensagem") {
                     if (item.message !== "—") messages.push(item.message);
@@ -318,3 +199,7 @@ function gerarRelatorio() {
     htmlContent += `</div>`;
     preview.innerHTML = htmlContent;
 }
+
+window.onload = () => { 
+    renderChecklist(); 
+};
