@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cálculo de Resolução</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #0a0a0a;
+            --card-dark: #141414;
+            --inner-box: #1a1a1a;
+            --border-subtle: #262626;
+            --accent-blue: #3b82f6;
+            --success-green: #10b981;
+            --error-red: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-deep);
+            color: #ededed;
+            overflow-x: hidden;
+        }
+
+        .main-container {
+            background: var(--card-dark);
+            border: 1px solid var(--border-subtle);
+            border-radius: 2.5rem;
+        }
+
+        .inner-group-box {
+            background: var(--inner-box);
+            border: 1px solid var(--border-subtle);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .inner-group-box:hover {
+            border-color: #333;
+        }
+
+        .upload-area {
+            border: 2px dashed var(--border-subtle);
+            background: var(--inner-box);
+            border-radius: 1.5rem;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-area:hover, .upload-area.dragover {
+            border-color: var(--accent-blue);
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .item-row {
+            padding: 0.75rem 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        
+        .item-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        #content-wrapper {
+            transition: opacity 0.4s ease;
+        }
+
+        .hidden-smooth {
+            display: none;
+            opacity: 0;
+        }
+
+        .quality-badge {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 700;
+        }
+        
+        .badge-max { background: rgba(239, 68, 68, 0.1); color: var(--error-red); }
+        .badge-good { background: rgba(59, 130, 246, 0.1); color: var(--accent-blue); }
+        .badge-high { background: rgba(16, 185, 129, 0.1); color: var(--success-green); }
+
+        /* Esconder o input de arquivo original */
+        input[type="file"] {
+            display: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen py-8">
+
+    <main class="max-w-3xl mx-auto p-4 md:p-8 no-print">
+        
+
+        <div class="main-container p-6 md:p-10 space-y-8 shadow-2xl">
+            
+            <!-- Área de Upload -->
+            <div id="upload-section" class="space-y-4">
+                <h3 class="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] ml-2">Cálculo de Resolução</h3>
+                
+                <label id="drop-zone" class="upload-area flex flex-col items-center justify-center p-12 text-center group">
+                    <svg class="w-10 h-10 text-gray-500 mb-4 group-hover:text-blue-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    <span class="text-sm font-semibold text-gray-300">Clique para selecionar ou arraste uma imagem</span>
+                    <span class="text-xs text-gray-500 mt-2">Suporta JPG, PNG, WEBP</span>
+                    <input type="file" id="imageInput" accept="image/*">
+                </label>
+            </div>
+
+            <!-- Resultados -->
+            <div id="content-wrapper" class="hidden-smooth space-y-8">
+                
+                <!-- Informações da Imagem -->
+                <div class="flex items-center gap-6 bg-[#1a1a1a] p-4 border border-[#262626] rounded-2xl">
+                    <div id="image-preview" class="h-16 max-w-32 rounded-xl bg-gray-800 bg-cover bg-center border border-[#2d2d2d] shrink-0"></div>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-1">Arquivo Carregado</h3>
+                        <p id="image-dimensions" class="text-lg font-bold text-white">0 x 0 px</p>
+                        <p id="image-filename" class="text-xs text-gray-400 mt-1 truncate"></p>
+                    </div>
+                    <button onclick="resetApp()" class="p-3 bg-[#262626] hover:bg-[#333] rounded-xl transition text-xs font-bold uppercase tracking-wider text-gray-300">
+                        Trocar
+                    </button>
+                </div>
+
+                <!-- Tabela de Distâncias (Gerada pelo JS) -->
+                <div class="space-y-4">
+                    <h3 class="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] ml-2">Tamanhos recomendados por distância</h3>
+                    <div id="results-container" class="space-y-4">
+                        <!-- Cards renderizados aqui -->
+                    </div>
+                </div>
+
+                <!-- Alerta de Recorte -->
+                <div class="flex items-center gap-2.5 text-xs text-gray-400 px-2">
+                    <span class="text-base leading-none">⚠️</span>
+                    <p>Cálculo baseado nas dimensões totais da imagem. Para utilizar apenas uma parte do arquivo, faça o corte antes do envio.</p>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const imageInput = document.getElementById('imageInput');
+        const dropZone = document.getElementById('drop-zone');
+        const uploadSection = document.getElementById('upload-section');
+        const contentWrapper = document.getElementById('content-wrapper');
+        const resultsContainer = document.getElementById('results-container');
+        
+        // Constante matemática para o limite visual 20/20 (1 minuto de arco)
+        const CONSTANTE_ANGULO = 0.000290888;
+
+        // Lista de distâncias requeridas
+        const distancias = [
+            { label: '30 cm', cm: 30 },
+            { label: '1 metro', cm: 100 },
+            { label: '2 metros', cm: 200 },
+            { label: '3 metros', cm: 300 },
+            { label: '4 metros', cm: 400 },
+            { label: '5 metros', cm: 500 },
+            { label: '10 metros', cm: 1000 }
+        ];
+
+        // Eventos de Drag & Drop
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) {
+                processarImagem(e.dataTransfer.files[0]);
+            }
+        });
+
+        // Evento de Clique/Input
+        imageInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                processarImagem(e.target.files[0]);
+            }
+        });
+
+        function processarImagem(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('Por favor, envie um arquivo de imagem válido.');
+                return;
+            }
+
+            const img = new Image();
+            const objectUrl = URL.createObjectURL(file);
+
+            img.onload = function() {
+                const w = img.width;
+                const h = img.height;
+
+                // Preencher Info da Imagem
+                const previewEl = document.getElementById('image-preview');
+                previewEl.style.backgroundImage = `url(${objectUrl})`;
+                previewEl.style.aspectRatio = `${w} / ${h}`;
+                document.getElementById('image-dimensions').innerText = `${w} × ${h} px`;
+                document.getElementById('image-filename').innerText = file.name;
+
+                // Gerar a tabela
+                gerarResultados(w, h);
+
+                // Alternar Views
+                uploadSection.classList.add('hidden-smooth');
+                setTimeout(() => {
+                    uploadSection.style.display = 'none';
+                    contentWrapper.style.display = 'block';
+                    setTimeout(() => contentWrapper.classList.remove('hidden-smooth'), 50);
+                }, 300);
+            };
+
+            img.src = objectUrl;
+        }
+
+        function gerarResultados(larguraPx, alturaPx) {
+            resultsContainer.innerHTML = '';
+
+            distancias.forEach(dist => {
+                // Cálculo direto conforme a fórmula do limite visual 20/20 (arredondado para baixo com Math.floor)
+                const larguraCm = Math.floor(larguraPx * dist.cm * CONSTANTE_ANGULO);
+                const alturaCm = Math.floor(alturaPx * dist.cm * CONSTANTE_ANGULO);
+                
+                // Resolução aproximada em PPI para a distância
+                const ppi = Math.round(2.54 / (dist.cm * CONSTANTE_ANGULO));
+
+                // Construção do Card simplificado com único resultado arredondado para baixo
+                const card = document.createElement('div');
+                card.className = 'inner-group-box flex items-center justify-between p-5';
+                card.innerHTML = `
+                    <div class="flex flex-col">
+                        <span class="text-white font-bold text-base tracking-wide">Visão a ${dist.label}</span>
+                        <span class="text-xs text-gray-500 mt-1">Resolução esperada: ~${ppi} ppi</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-lg font-extrabold text-blue-400">${larguraCm} × ${alturaCm} cm</span>
+                    </div>
+                `;
+                resultsContainer.appendChild(card);
+            });
+        }
+
+        function resetApp() {
+            // Resetar View
+            contentWrapper.classList.add('hidden-smooth');
+            setTimeout(() => {
+                contentWrapper.style.display = 'none';
+                uploadSection.style.display = 'block';
+                setTimeout(() => uploadSection.classList.remove('hidden-smooth'), 50);
+            }, 400);
+
+            // Limpar Input
+            imageInput.value = '';
+            const previewEl = document.getElementById('image-preview');
+            previewEl.style.backgroundImage = 'none';
+            previewEl.style.aspectRatio = '';
+        }
+    </script>
+</body>
+</html>
