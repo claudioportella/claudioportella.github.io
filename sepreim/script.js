@@ -8,13 +8,34 @@ let activeDestiny = null;
 let state = {};
 let visibleItensCount = 0;
 
-// Ícones padrão. Se você criar um destino novo, o app usará o "defaultIcon".
+// =========================================================
+// ÍCONES DOS DESTINOS
+// =========================================================
+
 const iconMapping = {
-    'impressao': `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-8 mb-2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" /></svg>`,
-    'plotagem': `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-8 mb-2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5.25A2.25 2.25 0 0 1 5.25 3h13.5A2.25 2.25 0 0 1 21 5.25v9a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 14.25v-9ZM6 21V16.5m12 4.5V16.5m-10.5-9h9m-9 3h6" /></svg>`,
-    'expediente': `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-8 mb-2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Zm6-10.125a1.875 1.875 0 1 1-3.75 0 1.875 1.875 0 0 1 3.75 0Zm1.294 6.336a6.721 6.721 0 0 1-3.17.789 6.721 6.721 0 0 1-3.168-.789 3.376 3.376 0 0 1 6.338 0Z" /></svg>`
+    impressao: 'news',
+    livros_revistas: 'menu_book',
+    plotagem: 'wall_art',
+    expediente: 'mail'
 };
-const defaultIcon = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-8 mb-2"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" /></svg>`;
+
+const displayNameMapping = {
+    impressao: 'IMPRESSOS',
+    livros_revistas: 'LIVROS E<br>REVISTAS',
+    plotagem: 'PLOTAGEM',
+    expediente: 'MATERIAL DE<br>EXPEDIENTE'
+};
+
+function createIcon(iconName) {
+    return `
+        <span class="material-symbols-outlined text-4xl mb-2">
+            ${iconName}
+        </span>
+    `;
+}
+
+const defaultIcon = createIcon('description');
+
 
 // =========================================================
 // INICIALIZAÇÃO E LEITURA DA PLANILHA
@@ -101,21 +122,29 @@ function processDataFromGoogleSheets(rows) {
 
 function renderDestinyButtons(destinies) {
     const container = document.getElementById('destiny-selector');
-    container.innerHTML = ''; 
+    container.innerHTML = '';
 
     destinies.forEach(dest => {
-        const icon = iconMapping[dest] || defaultIcon;
-        const displayName = {
-            'impressao': 'Impressão',
-            'plotagem': 'Plotagem',
-            'expediente': 'MATERIAL DE<br>EXPEDIENTE'
-        }[dest] || dest.toUpperCase();
+
+        const icon = createIcon(
+            iconMapping[dest] || 'description'
+        );
+
+        const displayName =
+            displayNameMapping[dest] ||
+            dest.toUpperCase();
 
         const btn = document.createElement('div');
+
         btn.onclick = () => setDestiny(dest);
         btn.id = `opt-${dest}`;
         btn.className = 'destiny-option flex flex-col items-center';
-        btn.innerHTML = `${icon}\n${displayName}`;
+
+        btn.innerHTML = `
+            ${icon}
+            ${displayName}
+        `;
+
         container.appendChild(btn);
     });
 }
